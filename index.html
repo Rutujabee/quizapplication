@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interactive Quiz - Fixed</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+    .quiz-container {
+      background: #fff;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      width: 760px;
+      max-width: 100%;
+    }
+    h1 { text-align: center; margin: 0 0 14px; color:#222; }
+    .question { margin: 16px 0; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
+    .question h3 { margin:0 0 8px; font-size:16.5px; color:#333; }
+    .options { display: grid; gap:8px; }
+    label.option-label {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px;
+      border-radius:8px;
+      background:#fafafa;
+      cursor:pointer;
+      transition: background .15s, transform .05s;
+    }
+    label.option-label:hover { background:#e9f4ff; }
+    label.option-label input { transform: scale(1.02); }
+    label.option-label.selected { outline: 2px solid #90caf9; background: #eaf6ff; }
+    label.option-label.correct { background: #e6f9ea; border: 1px solid #4caf50; }
+    label.option-label.incorrect { background: #ffeceb; border: 1px solid #e53935; opacity: .95; }
+    #submit-btn {
+      width:100%;
+      padding:12px;
+      margin-top:14px;
+      border:none;
+      border-radius:8px;
+      background:#1976d2;
+      color:white;
+      font-size:16px;
+      cursor:pointer;
+    }
+    #submit-btn:hover { background:#125a9b; }
+    #result { margin-top:12px; font-weight:600; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Interactive Quiz</h1>
+    <form id="quiz-form" novalidate></form>
+    <button id="submit-btn" type="button">Submit</button>
+    <div id="result" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    // --- QUESTION BANK (quizData) ---
+    const quizData = [
+      {
+        question: "What does HTML stand for?",
+        options: [
+          "Hyper Trainer Marking Language",
+          "Hyper Text Markup Language",
+          "Hyper Tool Multi Language",
+          "Hyper Text Multi Language"
+        ],
+        correct: 1
+      },
+      {
+        question: "Which language is used for styling web pages?",
+        options: ["HTML", "jQuery", "CSS", "XML"],
+        correct: 2
+      },
+      {
+        question: "Which is not a JavaScript framework?",
+        options: ["React", "Angular", "Vue", "Django"],
+        correct: 3
+      },
+      {
+        question: "Which HTML tag is used to define an internal style sheet?",
+        options: ["<script>", "<style>", "<css>", "<design>"],
+        correct: 1
+      },
+      {
+        question: "Which CSS property is used to change text color?",
+        options: ["font-style", "color", "background-color", "text-color"],
+        correct: 1
+      }
+    ];
+
+    // --- BUILD QUIZ AFTER DOM IS READY ---
+    document.addEventListener('DOMContentLoaded', () => {
+      const quizForm = document.getElementById('quiz-form');
+
+      // Build questions and options
+      quizData.forEach((q, index) => {
+        const questionDiv = document.createElement('div');
+        questionDiv.className = 'question';
+
+        const title = document.createElement('h3');
+        title.textContent = `${index + 1}. ${q.question}`;
+        questionDiv.appendChild(title);
+
+        const optionsWrapper = document.createElement('div');
+        optionsWrapper.className = 'options';
+
+        q.options.forEach((opt, optIndex) => {
+          // unique id per input
+          const optionId = `q${index}_op${optIndex}`;
+
+          const label = document.createElement('label');
+          label.className = 'option-label';
+          label.setAttribute('for', optionId);
+
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = `question${index}`;
+          input.id = optionId;
+          input.value = optIndex;
+
+          const span = document.createElement('span');
+          span.textContent = opt;
+
+          // Put input *inside* the label to ensure clicking anywhere selects it
+          label.appendChild(input);
+          label.appendChild(span);
+
+          // Add change handler to set highlight on selection
+          input.addEventListener('change', () => {
+            // toggle 'selected' class on labels of this question
+            const labels = optionsWrapper.querySelectorAll('.option-label');
+            labels.forEach(l => {
+              const radio = l.querySelector('input[type="radio"]');
+              l.classList.toggle('selected', radio.checked);
+            });
+          });
+
+          optionsWrapper.appendChild(label);
+        });
+
+        questionDiv.appendChild(optionsWrapper);
+        quizForm.appendChild(questionDiv);
+      });
+
+      // Submit button handler
+      document.getElementById('submit-btn').addEventListener('click', () => {
+        let score = 0;
+
+        // clear previous correct/incorrect classes
+        document.querySelectorAll('.option-label').forEach(l => {
+          l.classList.remove('correct', 'incorrect');
+        });
+
+        quizData.forEach((q, index) => {
+          const checked = document.querySelector(`input[name="question${index}"]:checked`);
+          if (checked) {
+            const chosen = parseInt(checked.value, 10);
+            if (chosen === q.correct) score++;
+          }
+          // show correct / incorrect visuals
+          const inputs = document.querySelectorAll(`input[name="question${index}"]`);
+          inputs.forEach(inp => {
+            const lab = inp.closest('label');
+            const val = parseInt(inp.value, 10);
+            if (val === q.correct) lab.classList.add('correct');
+            if (inp.checked && val !== q.correct) lab.classList.add('incorrect');
+          });
+        });
+
+        document.getElementById('result').textContent = `You scored ${score} out of ${quizData.length}.`;
+      });
+    });
+  </script>
+</body>
+</html>
